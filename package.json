@@ -1,0 +1,76 @@
+{
+  "name": "@antigravity/rea-analyzer-skill",
+  "version": "1.0.0",
+  "description": "High-level REA (Reverse Engineering Analysis) workflows for binaries, mobile apps, network captures, and web artifacts. Includes BandLab-specific analysis tools.",
+  "main": "rea_mcp.py",
+  "bin": {
+    "rea": "./rea.sh"
+  },
+  "scripts": {
+    "install": "./install.sh",
+    "test": "./rea.sh session-status",
+    "bandlab": "./rea.sh download-bandlab",
+    "analyze:apk": "./rea.sh analyze apk",
+    "analyze:binary": "./rea.sh analyze binary",
+    "analyze:pcap": "./rea.sh analyze pcap"
+  },
+  "keywords": [
+    "reverse-engineering",
+    "rea",
+    "binary-analysis",
+    "apk-analysis",
+    "ipa-analysis",
+    "pcap-analysis",
+    "wasm-analysis",
+    "asar-analysis",
+    "bandlab",
+    "ghidra",
+    "jadx",
+    "frida",
+    "opencode",
+    "mcp"
+  ],
+  "author": "antigravity",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/antigravity/rea-analyzer-skill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/antigravity/rea-analyzer-skill/issues"
+  },
+  "homepage": "https://github.com/antigravity/rea-analyzer-skill#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "files": [
+    "skill.yaml",
+    "rea.sh",
+    "rea_mcp.py",
+    "README.md",
+    "LICENSE",
+    "install.sh"
+  ],
+  "opencode": {
+    "skill": "skill.yaml",
+    "tools": [
+      "rea.open_binary",
+      "rea.close_binary",
+      "rea.binary_session",
+      "rea.current_document",
+      "rea.inspect_plist",
+      "rea.xrefs",
+      "rea.comment",
+      "rea.inspect_apktool_client",
+      "rea.inspect_adb_client",
+      "rea.inspect_pcap_client",
+      "rea.inspect_jeb_client",
+      "rea.update_analysis_settings",
+      "termux.download_file",
+      "termux.execute_command",
+      "termux.get_clipboard"
+    ]
+  }
+}

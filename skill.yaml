@@ -1,0 +1,312 @@
+name: rea-analyzer
+version: "1.0.0"
+description: High-level REA (Reverse Engineering Analysis) workflows for binaries, mobile apps, network captures, and web artifacts. Provides simple commands for APK/IPA analysis, binary decompilation, PCAP inspection, WASM analysis, and Electron/ASAR extraction. Includes BandLab-specific workflows.
+author: antigravity
+license: MIT
+repository: https://github.com/antigravity/rea-analyzer-skill
+homepage: https://github.com/antigravity/rea-analyzer-skill
+tags:
+  - reverse-engineering
+  - binary-analysis
+  - apk-analysis
+  - ipa-analysis
+  - pcap-analysis
+  - wasm-analysis
+  - asar-analysis
+  - bandlab
+  - ghidra
+  - jadx
+  - frida
+  - opencode
+  - mcp
+
+tools:
+  - rea.open_binary
+  - rea.close_binary
+  - rea.binary_session
+  - rea.current_document
+  - rea.inspect_plist
+  - rea.xrefs
+  - rea.comment
+  - rea.inspect_apktool_client
+  - rea.inspect_adb_client
+  - rea.inspect_pcap_client
+  - rea.inspect_jeb_client
+  - rea.update_analysis_settings
+  - termux.download_file
+  - termux.execute_command
+  - termux.get_clipboard
+
+entrypoint:
+  cli: ./rea.sh
+  mcp: ./rea_mcp.py
+
+config:
+  env:
+    REA_OUTPUT_DIR:
+      description: Output directory for downloads and extractions
+      default: "~/rea-output"
+    REA_DEFAULT_PROVIDER:
+      description: Preferred analysis provider
+      default: "auto"
+    REA_TIMEOUT_MS:
+      description: Analysis timeout in milliseconds
+      default: "300000"
+
+commands:
+  - name: analyze
+    description: Analyze a target file
+    subcommands:
+      - name: apk
+        description: Android APK analysis
+        args:
+          - name: path
+            required: true
+            description: Path to APK file
+        options:
+          - name: manifest
+            type: boolean
+            description: Parse AndroidManifest.xml
+          - name: strings
+            type: boolean
+            description: Extract all strings
+          - name: libs
+            type: boolean
+            description: Analyze native libraries (.so files)
+          - name: decompile
+            type: boolean
+            description: Decompile Java/Kotlin classes
+          - name: deep
+            type: boolean
+            description: Full decompilation with Ghidra/JEB
+          - name: filter
+            type: string
+            description: Class filter pattern
+
+      - name: ipa
+        description: iOS IPA analysis
+        args:
+          - name: path
+            required: true
+            description: Path to IPA file
+        options:
+          - name: plist
+            type: boolean
+            description: Parse Info.plist
+          - name: strings
+            type: boolean
+            description: Extract all strings
+          - name: binaries
+            type: boolean
+            description: Analyze Mach-O binaries
+          - name: entitlements
+            type: boolean
+            description: Extract entitlements
+          - name: deep
+            type: boolean
+            description: Full decompilation
+
+      - name: binary
+        description: Generic binary analysis (ELF, PE, Mach-O, raw)
+        args:
+          - name: path
+            required: true
+            description: Path to binary file
+        options:
+          - name: arch
+            type: string
+            description: Force architecture (x86, x86_64, arm, arm64, mips, etc.)
+          - name: functions
+            type: boolean
+            description: List all functions
+          - name: strings
+            type: boolean
+            description: Extract strings
+          - name: xrefs
+            type: string
+            description: Cross-references to address
+          - name: decompile
+            type: string
+            description: Decompile function at address
+
+      - name: pcap
+        description: Network capture analysis
+        args:
+          - name: path
+            required: true
+            description: Path to PCAP file
+        options:
+          - name: filter
+            type: string
+            description: Wireshark display filter
+          - name: endpoints
+            type: boolean
+            description: List all endpoints
+          - name: protocols
+            type: boolean
+            description: Protocol hierarchy
+          - name: follow
+            type: string
+            description: Follow TCP/UDP stream
+
+      - name: asar
+        description: Electron/ASAR archive analysis
+        args:
+          - name: path
+            required: true
+            description: Path to ASAR file
+        options:
+          - name: extract
+            type: boolean
+            description: Extract all files to directory
+          - name: list
+            type: boolean
+            description: List archive contents
+          - name: main
+            type: boolean
+            description: Find and show main process entry
+          - name: preload
+            type: boolean
+            description: Find preload scripts
+
+      - name: wasm
+        description: WebAssembly module analysis
+        args:
+          - name: path
+            required: true
+            description: Path to WASM file
+        options:
+          - name: functions
+            type: boolean
+            description: List all functions
+          - name: imports
+            type: boolean
+            description: List imports
+          - name: exports
+            type: boolean
+            description: List exports
+          - name: decompile
+            type: string
+            description: Decompile specific function
+
+  - name: download-bandlab
+    description: Download BandLab APK from mirror and analyze
+    options:
+      - name: version
+        type: string
+        default: "latest"
+        description: Specific version (default: latest)
+      - name: arch
+        type: string
+        default: "arm64-v8a"
+        description: Architecture (arm64-v8a, armeabi-v7a, x86, x86_64)
+
+  - name: session-status
+    description: Show current REA session status and available providers
+
+  - name: providers
+    description: List available analysis providers (Ghidra, Hopper, JEB, Rizin, etc.)
+
+  - name: close
+    description: Close current analysis session
+    options:
+      - name: snapshot
+        type: string
+        description: Path to save analysis snapshot
+
+examples:
+  - name: Quick BandLab Analysis
+    command: |
+      rea.sh download-bandlab --version 10.52.0
+      rea.sh analyze apk ~/rea-output/bandlab-10.52.0-arm64-v8a.apk --manifest --libs --strings --decompile
+
+  - name: Network Traffic Analysis
+    command: |
+      rea.sh analyze pcap bandlab-session.pcap --filter "websocket or host api.bandlab.com" --endpoints --protocols
+
+  - name: Binary Function Analysis
+    command: |
+      rea.sh analyze binary /bin/ls --functions --xrefs 0x401000 --decompile 0x401000
+
+  - name: Electron App Reverse Engineering
+    command: |
+      rea.sh analyze asar app.asar --extract --main --preload
+
+  - name: WASM Audio Engine Analysis
+    command: |
+      rea.sh analyze wasm audio-engine.wasm --functions --decompile processAudio
+
+documentation: |
+  # REA Analyzer Skill
+
+  High-level REA (Reverse Engineering Analysis) workflows for binaries, mobile apps, network captures, and web artifacts.
+
+  ## Installation
+
+  ```bash
+  # Quick install
+  curl -fsSL https://raw.githubusercontent.com/antigravity/rea-analyzer-skill/main/install.sh | bash
+  
+  # Or manual
+  git clone https://github.com/antigravity/rea-analyzer-skill ~/.opencode/skill/rea-analyzer
+  chmod +x ~/.opencode/skill/rea-analyzer/rea.sh
+  export PATH="$HOME/.opencode/skill/rea-analyzer:$PATH"
+  ```
+
+  ## Usage
+
+  ### As CLI Tool
+  ```bash
+  # Analyze APK
+  rea.sh analyze apk app.apk --manifest --libs --strings
+  
+  # Download & analyze BandLab
+  rea.sh download-bandlab --version 10.52.0
+  
+  # Analyze binary
+  rea.sh analyze binary /bin/ls --functions --xrefs 0x401000
+  
+  # Network capture
+  rea.sh analyze pcap capture.pcap --endpoints --filter "websocket"
+  
+  # Check REA status
+  rea.sh session-status
+  ```
+
+  ### As OpenCode Skill
+  ```bash
+  /skill rea-analyzer
+  rea analyze apk app.apk --manifest
+  ```
+
+  ### As MCP Tool (Programmatic)
+  ```javascript
+  await tools.rea_analyze({
+    target: "apk",
+    path: "/path/to/app.apk",
+    options: { manifest: true, libs: true, strings: true }
+  })
+  ```
+
+  ## Requirements
+  - OpenCode with REA MCP server configured
+  - Termux (for download_file tool)
+  - Analysis providers (optional): Ghidra, JEB, Hopper, Rizin, JADX, tshark
+
+  ## BandLab Workflow
+  ```bash
+  # 1. Download latest BandLab APK
+  rea.sh download-bandlab
+  
+  # 2. Extract manifest & permissions
+  rea.sh analyze apk ~/rea-output/bandlab-latest-arm64-v8a.apk --manifest
+  
+  # 3. Analyze native audio libraries
+  rea.sh analyze apk ~/rea-output/bandlab-latest-arm64-v8a.apk --libs
+  
+  # 4. Decompile key classes
+  rea.sh analyze apk ~/rea-output/bandlab-latest-arm64-v8a.apk --decompile
+  
+  # 5. Network capture analysis
+  rea.sh analyze pcap bandlab-session.pcap --filter "websocket or host api.bandlab.com"
+  ```
